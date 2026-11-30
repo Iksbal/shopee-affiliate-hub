@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+docs/
+02_output_threads/
+03_output_pinterest_pins/
+04_rss_dan_scheduler/
