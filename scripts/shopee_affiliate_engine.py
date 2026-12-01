@@ -1190,6 +1190,164 @@ def generate_dashboard_site(
     (docs_dir / "index.html").write_text(html_content, encoding="utf-8")
 
 
+def generate_product_landing_page(
+    row: Dict[str, str],
+    pin_filename: str,
+    docs_dir: Path,
+    site_url: str,
+) -> str:
+    """
+    Buat halaman produk mini di domain GitHub Pages (docs/p/<id>.html).
+    Ini memenuhi syarat domain Pinterest Auto-Publish RSS dan melindungi akun dari
+    blokir tautan pendek afiliasi langsung.
+    """
+    pages_dir = docs_dir / "p"
+    pages_dir.mkdir(parents=True, exist_ok=True)
+
+    item_id = row["id"].strip()
+    slug_id = item_id.lower()
+    page_url = f"{site_url.rstrip('/')}/p/{slug_id}.html"
+    pin_url = f"{site_url.rstrip('/')}/pins/{pin_filename}"
+    shopee_link = row.get("link_shopee_affiliate", "").strip()
+    title = row.get("pinterest_judul_seo", row.get("nama_produk", "")).strip()
+    desc = row.get("pinterest_deskripsi_seo", "").split("#")[0].strip()
+    harga = format_rupiah_range(row.get("kisaran_harga_rp", ""))
+    kategori = row.get("kategori", "").strip()
+
+    page_html = f"""<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="p:domain_verify" content="8bafc77fc3d9bbe5bfee0edecee8c184"/>
+  <title>{html.escape(title)}</title>
+  <meta name="description" content="{html.escape(desc)}">
+  <meta property="og:title" content="{html.escape(title)}">
+  <meta property="og:description" content="{html.escape(desc)}">
+  <meta property="og:image" content="{html.escape(pin_url)}">
+  <meta property="og:url" content="{html.escape(page_url)}">
+  <meta property="og:type" content="product">
+  <style>
+    :root {{
+      --bg: #F6F1E7;
+      --surface: #FFFFFF;
+      --ink: #1F1D1A;
+      --muted: #5E584F;
+      --accent: #8C4A27;
+      --accent-ink: #FFFFFF;
+      --rule: #D5C9B6;
+      --font-serif: Georgia, "Liberation Serif", serif;
+      --font-sans: system-ui, -apple-system, "Segoe UI", "Liberation Sans", sans-serif;
+    }}
+    *, *::before, *::after {{ box-sizing: border-box; }}
+    html, body {{
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      overflow-x: clip;
+    }}
+    .wrap {{
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 28px 18px 56px;
+    }}
+    .card {{
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      gap: 24px;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      padding: 22px;
+      align-items: start;
+    }}
+    .card img {{
+      width: 100%;
+      height: auto;
+      aspect-ratio: 2 / 3;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--rule);
+      display: block;
+    }}
+    .cat {{
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }}
+    h1 {{
+      font-family: var(--font-serif);
+      font-size: 26px;
+      line-height: 1.25;
+      margin: 0 0 12px;
+    }}
+    .desc {{
+      color: var(--muted);
+      margin: 0 0 16px;
+    }}
+    .price {{
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 20px;
+    }}
+    .cta {{
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      padding: 10px 20px;
+      border-radius: 6px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 700;
+      text-decoration: none;
+    }}
+    .cta:hover {{ background: #733B1E; }}
+    .cta:focus-visible {{ outline: 2px solid var(--accent); outline-offset: 2px; }}
+    .note {{
+      margin-top: 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }}
+    .back {{
+      display: inline-block;
+      margin-top: 18px;
+      font-size: 14px;
+      color: var(--accent);
+    }}
+    @media (max-width: 680px) {{
+      .card {{ grid-template-columns: minmax(0, 1fr); }}
+      .card img {{ max-width: 260px; }}
+    }}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <article class="card">
+      <img src="../pins/{html.escape(pin_filename)}" alt="{html.escape(title)}" width="1000" height="1500">
+      <div>
+        <div class="cat">{html.escape(kategori)}</div>
+        <h1>{html.escape(title)}</h1>
+        <p class="desc">{html.escape(desc)}</p>
+        <div class="price">Kisaran {html.escape(harga)}</div>
+        <a class="cta" href="{html.escape(shopee_link)}" rel="nofollow sponsored noopener" target="_blank">Cek Produk di Shopee</a>
+        <p class="note">Tautan di atas adalah tautan Shopee Affiliate resmi. Harga dan stok mengikuti toko Shopee saat ini.</p>
+        <a class="back" href="../">Lihat katalog produk lainnya</a>
+      </div>
+    </article>
+  </main>
+</body>
+</html>
+"""
+    (pages_dir / f"{slug_id}.html").write_text(page_html, encoding="utf-8")
+    return page_url
+
+
 def upload_file_to_drive(local_file: Path, folder_id: str) -> None:
     """Upload atau perbarui file ke Google Drive menggunakan gdrive CLI."""
     check_cmd = [
@@ -1375,13 +1533,14 @@ def main() -> int:
 
         # 3. Masukkan ke RSS Feed & Bulk CSV hanya jika READY + link asli (aman untuk auto-publish!)
         if (status == "READY" and not placeholder) or args.include_placeholder_in_rss:
+            landing_page_url = generate_product_landing_page(row, pin_filename, docs_dir, args.site_url)
             rss_items.append(
                 {
                     "id": item_id,
                     "title": row["pinterest_judul_seo"].strip(),
                     "description": row["pinterest_deskripsi_seo"].strip(),
                     "board": row.get("pinterest_board", "Rekomendasi Produk").strip(),
-                    "link": link,
+                    "link": landing_page_url,
                     "keywords": row.get("keyword_shopee_affiliate", "").strip(),
                     "pin_filename": pin_filename,
                     "file_size": pin_path.stat().st_size,
