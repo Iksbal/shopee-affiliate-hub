@@ -1,0 +1,56 @@
+name: Auto-Post to Threads (Post + Reply Link)
+
+on:
+  workflow_dispatch:
+    inputs:
+      product_id:
+        description: "Opsional: isi ID produk (misal AFF-006), atau kosongkan untuk ambil antrean READY berikutnya"
+        required: false
+        default: ""
+      dry_run:
+        description: "Centang untuk tes simulasi tanpa mem-publish ke Threads"
+        type: boolean
+        required: false
+        default: false
+  schedule:
+    # Jalan otomatis tiap hari pukul 10:00 WIB (03:00 UTC) dan 19:00 WIB (12:00 UTC)
+    - cron: "0 3,12 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  post_to_threads:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Threads Auto-Poster
+        env:
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+        run: |
+          ARGS=""
+          if [ -n "${{ github.event.inputs.product_id }}" ]; then
+            ARGS="$ARGS --product-id ${{ github.event.inputs.product_id }}"
+          fi
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          python3 scripts/threads_autoposter.py $ARGS
+
+      - name: Save posted log back to repo
+        run: |
+          if [ -f data/threads_posted_log.json ] && ! git diff --quiet data/threads_posted_log.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/threads_posted_log.json
+            git commit -m "Log Threads auto-post"
+            git push
+          fi
