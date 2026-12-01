@@ -602,6 +602,7 @@ def generate_dashboard_site(
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="p:domain_verify" content="8bafc77fc3d9bbe5bfee0edecee8c184"/>
   <title>Dashboard Shopee Affiliate Hub</title>
   <style>
     /* hallmark: editorial-dashboard | warm-paper palette | zero-api rss hub */
