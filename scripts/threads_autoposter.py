@@ -91,12 +91,29 @@ def save_posted_log(log_path: Path, data: Dict[str, Any]) -> None:
     log_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+def is_schedule_due(scheduled_at: str) -> bool:
+    """Kembalikan True jika jadwal kosong atau sudah melewati waktu WIB saat ini."""
+    clean = scheduled_at.strip()
+    if not clean:
+        return True
+    wib_tz = dt.timezone(dt.timedelta(hours=7))
+    now_wib = dt.datetime.now(wib_tz)
+    for fmt in ("%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M", "%Y-%m-%d"):
+        try:
+            parsed = dt.datetime.strptime(clean, fmt).replace(tzinfo=wib_tz)
+            return now_wib >= parsed
+        except ValueError:
+            continue
+    return True
+
+
 def pick_next_product(rows: List[Dict[str, str]], posted_ids: set[str], target_id: Optional[str]) -> Optional[Dict[str, str]]:
     for row in rows:
         item_id = row.get("id", "").strip()
         status = row.get("status", "").strip().upper()
         link = row.get("link_shopee_affiliate", "").strip()
         halal = row.get("filter_halal_verified", "").strip().upper()
+        scheduled_at = row.get("scheduled_at", "").strip()
 
         if target_id and item_id.upper() != target_id.upper():
             continue
@@ -107,6 +124,9 @@ def pick_next_product(rows: List[Dict[str, str]], posted_ids: set[str], target_i
         if halal != "YA":
             continue
         if not link or "ISI_LINK_AFFILIATE" in link or not link.startswith(("http://", "https://")):
+            continue
+        if not target_id and not is_schedule_due(scheduled_at):
+            print(f"[WAIT] {item_id} dijadwalkan untuk {scheduled_at} WIB (belum waktunya).")
             continue
         return row
     return None

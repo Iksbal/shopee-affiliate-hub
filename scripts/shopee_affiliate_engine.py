@@ -293,7 +293,7 @@ def generate_pinterest_pin(row: Dict[str, str], output_path: Path) -> None:
     Buat gambar Pin Pinterest rasio 2:3 (1000x1500 px) dengan desain editorial bersih.
     """
     width, height = 1000, 1500
-    margin_x = 76
+    margin_x = 72
     content_w = width - (margin_x * 2)
 
     palette_name = row.get("tema_warna_pin", "warm_paper").strip()
@@ -302,88 +302,78 @@ def generate_pinterest_pin(row: Dict[str, str], output_path: Path) -> None:
     img = Image.new("RGB", (width, height), pal["bg"])
     draw = ImageDraw.Draw(img)
 
-    font_meta = load_font(SANS_REGULAR, 26)
-    font_meta_bold = load_font(SANS_BOLD, 26)
-    font_title = load_font(SERIF_BOLD, 56)
-    font_body = load_font(SANS_REGULAR, 30)
-    font_price = load_font(SERIF_REGULAR, 34)
-    font_small = load_font(SANS_REGULAR, 24)
+    font_meta_bold = load_font(SANS_BOLD, 25)
+    font_title = load_font(SERIF_BOLD, 52)
+    font_body = load_font(SANS_REGULAR, 29)
+    font_price = load_font(SERIF_BOLD, 34)
+    font_brand = load_font(SANS_REGULAR, 24)
 
-    y = 68
     kategori = row.get("kategori", "Rekomendasi Produk").strip()
-    item_id = row.get("id", "AFF-000").strip()
-    draw.text((margin_x, y), kategori, font=font_meta_bold, fill=pal["accent"])
-    id_bbox = draw.textbbox((0, 0), item_id, font=font_meta)
-    draw.text((width - margin_x - (id_bbox[2] - id_bbox[0]), y), item_id, font=font_meta, fill=pal["muted"])
-
-    y += 48
-    draw.line([(margin_x, y), (width - margin_x, y)], fill=pal["rule"], width=2)
-
-    y += 40
     headline = row.get("nama_produk", "").strip()
-    title_lines = wrap_text(draw, headline, font_title, content_w)[:3]
-    for line in title_lines:
-        draw.text((margin_x, y), line, font=font_title, fill=pal["ink"])
-        y += 68
-
-    y += 28
-    frame_top = y
-    frame_h = 690
-    frame_box = (margin_x, frame_top, width - margin_x, frame_top + frame_h)
+    price_text = f"Kisaran {format_rupiah_range(row.get('kisaran_harga_rp', ''))}"
 
     product_img = load_product_image(row.get("link_gambar_produk", ""))
     if product_img is not None:
-        fitted = ImageOps.fit(product_img, (content_w, frame_h), method=Image.Resampling.LANCZOS)
-        img.paste(fitted, (margin_x, frame_top))
-        draw.rectangle(frame_box, outline=pal["rule"], width=2)
+        # Layout High-CTR Pinterest: 71% foto produk penuh di atas + blok editorial bersih di bawah
+        photo_h = 1050
+        fitted = ImageOps.fit(product_img, (width, photo_h), method=Image.Resampling.LANCZOS)
+        img.paste(fitted, (0, 0))
+        draw.line([(0, photo_h), (width, photo_h)], fill=pal["rule"], width=3)
+
+        y = photo_h + 44
+        draw.text((margin_x, y), kategori, font=font_meta_bold, fill=pal["accent"])
+        y += 44
+
+        title_lines = wrap_text(draw, headline, font_title, content_w)[:2]
+        for line in title_lines:
+            draw.text((margin_x, y), line, font=font_title, fill=pal["ink"])
+            y += 64
+
+        # Harga & info ditaruh di kiri bawah (pojok kanan bawah dibiarkan lega dari ikon Pinterest)
+        footer_y = height - 118
+        draw.line([(margin_x, footer_y - 24), (width - margin_x, footer_y - 24)], fill=pal["rule"], width=2)
+        draw.text((margin_x, footer_y), price_text, font=font_price, fill=pal["ink"])
+        draw.text((margin_x, footer_y + 46), "Pilih Rapi  |  Cek tautan produk di Pin ini", font=font_brand, fill=pal["muted"])
     else:
-        draw.rectangle(frame_box, fill=pal["surface"], outline=pal["rule"], width=2)
-        inner_x = margin_x + 52
-        inner_w = content_w - 104
-        inner_y = frame_top + 64
+        # Layout Editorial Tipografi bersih (tanpa teks internal/placeholder)
+        y = 84
+        draw.text((margin_x, y), kategori, font=font_meta_bold, fill=pal["accent"])
+        y += 46
+        draw.line([(margin_x, y), (width - margin_x, y)], fill=pal["rule"], width=2)
 
+        y += 52
+        title_lines = wrap_text(draw, headline, load_font(SERIF_BOLD, 60), content_w)[:3]
+        for line in title_lines:
+            draw.text((margin_x, y), line, font=load_font(SERIF_BOLD, 60), fill=pal["ink"])
+            y += 74
+
+        y += 44
+        card_top = y
+        card_h = 560
+        draw.rectangle((margin_x, card_top, width - margin_x, card_top + card_h), fill=pal["surface"], outline=pal["rule"], width=2)
+
+        inner_x = margin_x + 54
+        inner_w = content_w - 108
+        inner_y = card_top + 68
         angle = row.get("angle_konten", "").strip()
-        draw.text((inner_x, inner_y), "Sorotan manfaat", font=font_meta_bold, fill=pal["accent"])
-        inner_y += 50
+        angle_font = load_font(SERIF_REGULAR, 46)
+        for line in wrap_text(draw, angle, angle_font, inner_w)[:4]:
+            draw.text((inner_x, inner_y), line, font=angle_font, fill=pal["ink"])
+            inner_y += 62
 
-        quote_font = load_font(SERIF_REGULAR, 44)
-        angle_lines = wrap_text(draw, angle, quote_font, inner_w)[:4]
-        for line in angle_lines:
-            draw.text((inner_x, inner_y), line, font=quote_font, fill=pal["ink"])
-            inner_y += 58
-
-        inner_y += 36
-        draw.line([(inner_x, inner_y), (inner_x + 120, inner_y)], fill=pal["accent"], width=3)
+        inner_y += 30
+        draw.line([(inner_x, inner_y), (inner_x + 110, inner_y)], fill=pal["accent"], width=3)
         inner_y += 36
 
-        keyword = row.get("keyword_shopee_affiliate", "").strip()
-        draw.text((inner_x, inner_y), "Kata kunci pencarian Shopee:", font=font_small, fill=pal["muted"])
-        inner_y += 38
-        kw_lines = wrap_text(draw, keyword, font_meta_bold, inner_w)[:2]
-        for line in kw_lines:
-            draw.text((inner_x, inner_y), line, font=font_meta_bold, fill=pal["ink"])
-            inner_y += 38
+        desc_short = row.get("pinterest_deskripsi_seo", "").split("#")[0].strip()
+        for line in wrap_text(draw, desc_short, font_body, inner_w)[:3]:
+            draw.text((inner_x, inner_y), line, font=font_body, fill=pal["muted"])
+            inner_y += 42
 
-        slot_note = "Slot foto produk asli (isi kolom link_gambar_produk di CSV untuk mengganti)"
-        draw.text((inner_x, frame_top + frame_h - 56), slot_note, font=load_font(SANS_REGULAR, 20), fill=pal["muted"])
-
-    y = frame_top + frame_h + 44
-    desc_short = row.get("pinterest_deskripsi_seo", "").split("#")[0].strip()
-    desc_lines = wrap_text(draw, desc_short, font_body, content_w)[:3]
-    for line in desc_lines:
-        draw.text((margin_x, y), line, font=font_body, fill=pal["muted"])
-        y += 42
-
-    footer_y = height - 126
-    draw.line([(margin_x, footer_y - 26), (width - margin_x, footer_y - 26)], fill=pal["rule"], width=2)
-
-    price_text = f"Kisaran {format_rupiah_range(row.get('kisaran_harga_rp', ''))}"
-    draw.text((margin_x, footer_y), price_text, font=font_price, fill=pal["ink"])
-
-    cta_text = "Cek detail produk di tautan Pin"
-    cta_bbox = draw.textbbox((0, 0), cta_text, font=font_meta_bold)
-    cta_w = cta_bbox[2] - cta_bbox[0]
-    draw.text((width - margin_x - cta_w, footer_y + 6), cta_text, font=font_meta_bold, fill=pal["accent"])
+        footer_y = height - 134
+        draw.line([(margin_x, footer_y - 24), (width - margin_x, footer_y - 24)], fill=pal["rule"], width=2)
+        draw.text((margin_x, footer_y), price_text, font=font_price, fill=pal["ink"])
+        draw.text((margin_x, footer_y + 48), "Pilih Rapi  |  Cek tautan produk di Pin ini", font=font_brand, fill=pal["muted"])
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     img.save(output_path, format="PNG", optimize=True)
@@ -1552,6 +1542,9 @@ def main() -> int:
                 "id": item_id,
                 "status": status,
                 "is_placeholder": placeholder,
+                "has_real_photo": bool(row.get("link_gambar_produk", "").strip()),
+                "link_gambar_produk": row.get("link_gambar_produk", "").strip(),
+                "scheduled_at": row.get("scheduled_at", "").strip(),
                 "nama_produk": row["nama_produk"].strip(),
                 "kategori": row["kategori"].strip(),
                 "harga_formatted": format_rupiah_range(row.get("kisaran_harga_rp", "")),
@@ -1590,9 +1583,21 @@ def main() -> int:
     shutil.copy2(rss_xml_path, docs_dir / "pinterest_rss_feed.xml")
     shutil.copy2(bulk_csv_path, docs_dir / "pinterest_bulk_upload.csv")
 
-    # 6. Bangun Dashboard Web GitHub Pages (docs/index.html)
-    generate_dashboard_site(
+    # 6. Baca riwayat tayang Threads & bangun Dashboard Control Center (docs/index.html)
+    threads_posted: Dict[str, object] = {}
+    posted_log_path = workspace / "data" / "threads_posted_log.json"
+    if posted_log_path.is_file():
+        try:
+            threads_posted = json.loads(posted_log_path.read_text(encoding="utf-8")).get("posted", {})
+        except Exception:
+            threads_posted = {}
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from dashboard_builder import build_control_center_html
+
+    build_control_center_html(
         all_records=dashboard_records,
+        threads_posted=threads_posted,
         rss_count=len(rss_items),
         docs_dir=docs_dir,
         site_url=args.site_url,

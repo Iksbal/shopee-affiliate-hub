@@ -1,0 +1,93 @@
+name: AI Process New Shopee Product
+
+on:
+  workflow_dispatch:
+    inputs:
+      shopee_link:
+        description: "Link Shopee Affiliate (https://s.shopee.co.id/...)"
+        required: true
+        type: string
+      product_hint:
+        description: "Nama / info singkat produk + kisaran harga (contoh: Lampu Meja Lipit Warm Rp 65rb)"
+        required: true
+        type: string
+      image_url:
+        description: "URL foto produk asli (opsional, disarankan agar Pin Pinterest tampil maksimal)"
+        required: false
+        default: ""
+        type: string
+      pinterest_board:
+        description: "Board Pinterest tujuan"
+        required: false
+        default: "Inspirasi Kamar Kos"
+        type: string
+      scheduled_at:
+        description: "Jadwal tayang WIB opsional (format: YYYY-MM-DD HH:MM)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  process_and_build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Pillow and Liberation fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-liberation
+          pip install --quiet pillow
+
+      - name: Run AI Product Processor & Telegram Notifier
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python3 scripts/ai_product_processor.py \
+            --shopee-link "${{ github.event.inputs.shopee_link }}" \
+            --product-hint "${{ github.event.inputs.product_hint }}" \
+            --image-url "${{ github.event.inputs.image_url }}" \
+            --pinterest-board "${{ github.event.inputs.pinterest_board }}" \
+            --scheduled-at "${{ github.event.inputs.scheduled_at }}"
+
+      - name: Commit updated CSV
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add 01_input_sheet/SHOPEE_AFFILIATE_MASTER.csv
+          if ! git diff --cached --quiet; then
+            git commit -m "AI add pending product for approval"
+            git push
+          fi
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "docs"
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: process_and_build
+    steps:
+      - name: Deploy updated Dashboard
+        id: deployment
+        uses: actions/deploy-pages@v4

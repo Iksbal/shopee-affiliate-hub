@@ -13,8 +13,8 @@ on:
         required: false
         default: false
   schedule:
-    # Jalan otomatis tiap hari pukul 10:00 WIB (03:00 UTC) dan 19:00 WIB (12:00 UTC)
-    - cron: "0 3,12 * * *"
+    # Cek antrean terjadwal setiap jam (hanya mem-publish jika jadwal WIB sudah tiba)
+    - cron: "0 * * * *"
 
 permissions:
   contents: write
