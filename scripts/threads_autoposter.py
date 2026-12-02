@@ -177,12 +177,12 @@ def main() -> int:
         print("\n[DRY-RUN] Simulasi selesai. Tidak ada yang dikirim ke Threads.")
         return 0
 
-    user_id = os.environ.get("THREADS_USER_ID", "").strip()
+    user_id = os.environ.get("THREADS_USER_ID", "").strip() or "me"
     access_token = os.environ.get("THREADS_ACCESS_TOKEN", "").strip()
-    if not user_id or not access_token:
+    if not access_token:
         print(
-            "\n[SETUP BELUM LENGKAP] THREADS_USER_ID atau THREADS_ACCESS_TOKEN belum diisi di GitHub Secrets.\n"
-            "Tambahkan kedua secret tersebut di: GitHub Repo -> Settings -> Secrets and variables -> Actions."
+            "\n[SETUP BELUM LENGKAP] THREADS_ACCESS_TOKEN belum diisi di GitHub Secrets.\n"
+            "Tambahkan secret tersebut di: GitHub Repo -> Settings -> Secrets and variables -> Actions."
         )
         return 1
 
