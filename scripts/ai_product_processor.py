@@ -78,7 +78,7 @@ def resolve_redirect_hint(shopee_link: str) -> str:
 def call_gemini(api_key: str, shopee_link: str, product_hint: str, board: str) -> Dict[str, Any]:
     url = (
         "https://generativelanguage.googleapis.com/v1beta/models/"
-        f"gemini-2.5-flash:generateContent?key={urllib.parse.quote(api_key)}"
+        f"gemini-3.5-flash-lite:generateContent?key={urllib.parse.quote(api_key)}"
     )
     user_prompt = (
         f"Data produk dari pengguna:\n"
@@ -256,7 +256,7 @@ def main() -> int:
 
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if gemini_key:
-        print("Memanggil Gemini AI (gemini-2.5-flash) untuk riset & penulisan Anti-Slop...")
+        print("Memanggil Gemini AI (gemini-3.5-flash-lite) untuk riset & penulisan Anti-Slop...")
         ai_data = call_gemini(gemini_key, shopee_link, hint, args.pinterest_board)
     else:
         print("[INFO] GEMINI_API_KEY belum diisi, menggunakan template draft standar.")
