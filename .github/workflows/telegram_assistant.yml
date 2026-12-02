@@ -1,0 +1,101 @@
+name: Telegram Assistant (Daily Reminder & Chat Polling)
+
+on:
+  schedule:
+    # Cek pesan masuk Telegram setiap 15 menit (gratis di GitHub Actions)
+    - cron: "*/15 * * * *"
+    # Pengingat harian jam 08:00 WIB (01:00 UTC)
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Mode eksekusi Telegram"
+        type: choice
+        required: true
+        default: poll
+        options:
+          - poll
+          - daily-reminder
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "telegram-assistant"
+  cancel-in-progress: false
+
+jobs:
+  telegram_bot:
+    runs-on: ubuntu-latest
+    outputs:
+      rebuilt: ${{ steps.check_changes.outputs.rebuilt }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Pillow and Liberation fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-liberation
+          pip install --quiet pillow
+
+      - name: Run Telegram Assistant
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          MODE="poll"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            MODE="${{ github.event.inputs.mode }}"
+          elif [ "${{ github.event.schedule }}" = "0 1 * * *" ]; then
+            MODE="daily-reminder"
+          fi
+          python3 scripts/telegram_assistant.py --mode "$MODE"
+
+      - name: Commit changes if any
+        id: check_changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add 01_input_sheet/SHOPEE_AFFILIATE_MASTER.csv data/telegram_state.json assets/products/ 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "Telegram assistant update"
+            git push
+            if [ -f docs/index.html ]; then
+              echo "rebuilt=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "rebuilt=false" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "rebuilt=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Pages
+        if: steps.check_changes.outputs.rebuilt == 'true'
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        if: steps.check_changes.outputs.rebuilt == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "docs"
+
+  deploy:
+    if: needs.telegram_bot.outputs.rebuilt == 'true'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: telegram_bot
+    steps:
+      - name: Deploy updated Dashboard & RSS
+        id: deployment
+        uses: actions/deploy-pages@v4
