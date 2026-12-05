@@ -1,0 +1,54 @@
+name = "pilih-rapi-affiliate-bot"
+main = "src/index.ts"
+compatibility_date = "2025-02-14"
+
+# ==============================================================================
+# AUTO-PUBLISHER 24/7 (CLOUDFLARE CRON TRIGGERS - GRATIS)
+# Jadwal dalam UTC:
+# - 01:00 UTC = 08:00 WIB (Pagi + pengingat jika antrean kosong)
+# - 06:00 UTC = 13:00 WIB (Siang)
+# - 12:00 UTC = 19:00 WIB (Malam)
+# ==============================================================================
+[triggers]
+crons = ["0 1 * * *", "0 6 * * *", "0 12 * * *"]
+
+# ==============================================================================
+# CLOUDFLARE KV (Penyimpanan Draft, APPROVED_QUEUE, & Riwayat RSS - Gratis)
+# Jalankan: npx wrangler kv namespace create AFFILIATE_KV
+# Lalu ganti ISI_KV_NAMESPACE_ID dengan ID yang muncul di terminal.
+# ==============================================================================
+[[kv_namespaces]]
+binding = "AFFILIATE_KV"
+id = "ISI_KV_NAMESPACE_ID"
+
+# ==============================================================================
+# CLOUDFLARE R2 (Penyimpanan Gambar Pin 2:3 - Gratis 10 GB)
+# Jalankan: npx wrangler r2 bucket create pilih-rapi-media
+# ==============================================================================
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "pilih-rapi-media"
+
+# ==============================================================================
+# CLOUDFLARE WORKERS AI (Flux-1-Schnell - Gratis 10.000 neurons/hari)
+# ==============================================================================
+[ai]
+binding = "AI"
+
+# ==============================================================================
+# VARIABEL NON-RAHASIA (Aman disimpan di wrangler.toml)
+# JANGAN PERNAH MENARUH TOKEN / API KEY DI SINI!
+# Pasang semua rahasia memakai `npx wrangler secret put <NAMA_SECRET>`:
+#   - TELEGRAM_BOT_TOKEN
+#   - ALLOWED_TELEGRAM_USER_ID
+#   - GEMINI_API_KEY
+#   - THREADS_ACCESS_TOKEN
+#   - THREADS_USER_ID          (opsional, default: "me")
+#   - TELEGRAM_WEBHOOK_SECRET  (opsional, untuk validasi header webhook)
+# ==============================================================================
+[vars]
+BRAND_NAME = "Pilih Rapi"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+PUBLIC_BASE_URL = "https://pilih-rapi-affiliate-bot.SUBDOMAIN-ANDA.workers.dev"
+R2_PUBLIC_URL = ""
+PINTEREST_DOMAIN_VERIFY = ""
